@@ -121,11 +121,22 @@ export function draw(
     ctx.strokeStyle = "#eaca8e94";
     ctx.stroke();
   }
+  if (s.mode === 3) {
+    const half = (X(s.low + 1) - X(s.low)) / 2;
+    ctx.fillStyle = "#eac48622";
+    ctx.fillRect(X(n) - half, h - 68, half * 2, 66);
+    // The thin line follows the continuous pitch underneath the held note.
+    line(X(p.m), h - 87, X(p.m), h - 67, white);
+  }
   for (let i = s.low; i <= s.high; i++) {
     const x = X(i),
       oct = i % 12 === 0;
     line(x, h - 61, x, h - (oct ? 30 : 47), oct ? gold : muted);
-    if (oct || (w / (s.high - s.low) > 25 && !note(i).includes("♯")))
+    if (
+      oct ||
+      (s.mode === 3 && (w - 48) / (s.high - s.low) > 33) ||
+      (w / (s.high - s.low) > 25 && !note(i).includes("♯"))
+    )
       label(note(i), x, h - 12, 11, oct ? gold : muted);
   }
   ctx.shadowColor = col;

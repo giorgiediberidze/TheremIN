@@ -88,3 +88,31 @@ assert(out.every((x) => Math.abs(x) < 0.00001));
 console.log(
   "Mapping, tracking loss, recovery, gestures, 12 voices, transitions and watchdog passed",
 );
+const piano = new Player();
+const easy = { ...s, low: 60, high: 72, mode: 3, stability: 65 };
+let time = 0;
+function play(m) {
+  const pt = { ...h, x: (m - 60) / 12 };
+  piano.update(pt, h, easy, (time += 33), true);
+  return piano.pitch;
+}
+assert.equal(play(60), 60);
+for (let i = 0; i < 50; i++) assert.equal(play(i % 2 ? 60.57 : 60.43), 60);
+for (let i = 0; i < 5; i++) play(60.85);
+assert.equal(piano.pitch, 61);
+for (let i = 0; i < 50; i++) assert.equal(play(i % 2 ? 60.57 : 60.43), 61);
+for (const sensitivity of [25, 88, 100, 150, 200]) {
+  easy.sensitivity = sensitivity;
+  let previous = -1;
+  for (let i = 0; i <= 120; i++) {
+    piano.reset();
+    const value = play(60 + i / 10);
+    assert(value >= previous);
+    if (i === 0) assert.equal(value, 60);
+    previous = value;
+  }
+  assert.equal(previous, 72);
+}
+console.log(
+  "Pitch endpoints, monotonic travel and piano boundary jitter passed",
+);

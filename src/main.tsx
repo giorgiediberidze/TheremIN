@@ -32,6 +32,12 @@ function App() {
     [, refresh] = useState(0);
   const update = () => refresh((i) => i + 1);
   function change(obj: Settings) {
+    if (
+      ["mode", "point", "low", "high", "bounds", "curve", "one", "left"].some(
+        (k) => k in obj,
+      )
+    )
+      p.reset();
     Object.assign(s, obj);
     if ("left" in obj && !s.one && !obj.bounds)
       s.bounds = [1 - s.bounds[1], 1 - s.bounds[0], ...s.bounds.slice(2)];
@@ -356,6 +362,36 @@ function App() {
       p.g = 0;
     }
   }
+  function easyNotes() {
+    if (s.beforeEasy) {
+      change({ ...s.beforeEasy, beforeEasy: null });
+      return;
+    }
+    const [a, b, c, d] = s.bounds;
+    const bounds =
+      b - a >= 0.28
+        ? s.bounds
+        : [...(s.one ? [0.2, 0.8] : s.left ? [0.1, 0.53] : [0.47, 0.9]), c, d];
+    const easy = {
+      low: 60,
+      high: 72,
+      point: 1,
+      mode: 3,
+      sensitivity: 100,
+      stability: 65,
+      curve: 0,
+      fine: 0,
+      dead: 0,
+      glide: 7,
+      bounds,
+      blind: false,
+      calibrated: !!s.calibrated,
+    };
+    const beforeEasy = Object.fromEntries(
+      Object.keys(easy).map((k) => [k, s[k] ?? false]),
+    );
+    change({ ...easy, beforeEasy });
+  }
   const range = s.high - s.low;
   return (
     <main>
@@ -413,11 +449,38 @@ function App() {
             </option>
           ))}
         </select>
+        <button
+          disabled={cam.step >= 0}
+          className={s.beforeEasy ? "on" : "easy"}
+          onClick={easyNotes}
+        >
+          {tr(
+            s.beforeEasy
+              ? "Restore settings|პარამეტრების დაბრუნება"
+              : "Easy notes|მარტივი დაკვრა",
+          )}
+        </button>
         {toggle("blind", "By ear|სმენით")}
         {audio?.c.state !== "running" && (
           <button onClick={() => audio?.c.resume()}>▶ Audio</button>
         )}
       </div>
+      {cam.source === "camera" && cam.step < 0 && (
+        <div className="row">
+          {s.beforeEasy && s.point === 1 && (
+            <span>
+              {tr(
+                s.left
+                  ? "Move the left palm sideways|მარცხენა ხელისგული ამოძრავე მარცხნივ და მარჯვნივ"
+                  : "Move the right palm sideways|მარჯვენა ხელისგული ამოძრავე მარცხნივ და მარჯვნივ",
+              )}
+            </span>
+          )}
+          <button onClick={() => cam.calibrate()}>
+            {tr("Recalibrate|ხელახლა დაკალიბრება")}
+          </button>
+        </div>
+      )}
       {s.mode === 2 && (
         <div className="row">
           {select("key", "", names)}

@@ -70,7 +70,22 @@ export function hand(l: Point[], score: number, point: number) {
 }
 export type Hand = ReturnType<typeof hand>;
 export type Settings = Record<string, any>;
+// Sensitivity adjusts the slope around the middle without losing either endpoint.
+export function pitchPosition(position: number, sensitivity: number) {
+  const z = 2 * position - 1;
+  const slope = sensitivity / 100;
+  return slope <= 1
+    ? (1 + z * (slope + (1 - slope) * z * z)) / 2
+    : (1 + (z * slope) / (1 + (slope - 1) * Math.abs(z))) / 2;
+}
 export class Player {
+  held?: number;
+  reset() {
+    this.seen = -Infinity;
+    this.held = undefined;
+    this.g = 0;
+  }
+
   m = 60;
   g = 0;
   x = 0;
@@ -104,20 +119,35 @@ export class Player {
         ? 0
         : ((this.y ** 1.7 * s.expression) / 100) *
           (s.pinch === 1 && v.pinch ? 0.38 : 1);
-    const x = clamp(((this.x - 0.5) * s.sensitivity) / 100 + 0.5);
+    const x = pitchPosition(this.x, s.sensitivity);
     const dest =
       s.low +
       (s.high - s.low) * x ** [1, 1.7, s.curvePower / 100][s.curve] +
       s.fine / 100;
     const delta = dest - this.m;
     if (fresh) {
+      this.held = undefined;
       this.m = dest;
       this.bias = 0;
     } else if (Math.abs(delta) > s.dead / 100)
       this.m +=
         (delta * dt) /
-        (dt + (s.stability * 0.00095) / (1 + Math.abs(delta) * 4));
+        (dt + (s.stability * 0.00095) / (1 + (delta / 0.55) ** 2));
     let target = Math.round(this.m);
+    if (s.mode === 3) {
+      // Require a deliberate move past the semitone boundary before switching back.
+      if (
+        this.held === undefined ||
+        Math.abs(this.m - this.held) > 0.65 ||
+        this.held < s.low ||
+        this.held > s.high
+      )
+        this.held = target;
+      this.pitch = this.held;
+      this.bias = 0;
+      return;
+    }
+    this.held = undefined;
     if (s.mode === 2) {
       const allowed = (scales[s.scale] ?? s.custom).split(/[, ]+/).map(Number);
       let best = Infinity;
@@ -137,7 +167,7 @@ export class Player {
         this.bias) *
         dt) /
       (0.065 + dt);
-    this.pitch = s.mode === 3 ? target : this.m + (s.mode ? this.bias : 0);
+    this.pitch = this.m + (s.mode ? this.bias : 0);
   }
   pitch = 60;
 }

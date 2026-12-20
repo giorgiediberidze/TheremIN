@@ -316,3 +316,7 @@ h3 {
     transform: translateX(24px);
   }
 }
+.easy {
+  color: var(--gold);
+  border-color: #99743e;
+}

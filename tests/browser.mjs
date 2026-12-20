@@ -92,6 +92,11 @@ try {
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1280, height: 900 });
   await select.nth(3).selectOption("sim");
+  await click("Easy notes");
+  assert.equal(await select.nth(1).inputValue(), "3");
+  assert.equal(await select.nth(2).inputValue(), "12");
+  await click("Restore settings");
+  assert.equal(await select.nth(2).inputValue(), "24");
   await wait(600);
   await page.screenshot({ path: "/tmp/app.png" });
   await click("Tracking");

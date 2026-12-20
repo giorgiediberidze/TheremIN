@@ -23,6 +23,7 @@ let worker: Worker | undefined,
   old = {};
 let pitch: Hand | undefined, volume: Hand | undefined;
 export function calibrate() {
+  if (step >= 0) return;
   old = {
     bounds: s.bounds,
     stability: s.stability,
@@ -36,6 +37,7 @@ export function calibrate() {
 export function finish(save: boolean) {
   if (!save) Object.assign(s, old);
   step = -1;
+  player.reset();
 }
 export const instructions = [
   "Show your hands|აჩვენე ხელები",
@@ -99,11 +101,13 @@ function processHands(list: Hand[], time: number) {
       } else if (step) values[step - 1] = mean;
       step++;
       if (
-        (step === 3 && values[1] - values[0] < 0.08) ||
+        (step === 3 && values[1] - values[0] < 0.22) ||
         (step === 5 && values[3] - values[2] < 0.08)
       ) {
         step -= 2;
-        status = tr("Increase travel|გაზარდე მანძილი");
+        status = tr(
+          "Move farther apart and retry|გაიმეორე უფრო ფართო მოძრაობით",
+        );
       } else status = "";
       stamp = 0;
       samples = [];
@@ -114,6 +118,7 @@ function processHands(list: Hand[], time: number) {
   player.update(pitch, volume, s, time);
 }
 export function stop() {
+  player.reset();
   session++;
   worker?.terminate();
   stream?.getTracks().forEach((t) => t.stop());
