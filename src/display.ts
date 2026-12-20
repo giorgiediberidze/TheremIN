@@ -1,7 +1,7 @@
 import * as cam from "./camera";
 import { player as p } from "./camera";
 import { s, tr } from "./settings";
-import { hz, note } from "./music";
+import { hz, note, flatNote, solfege, inZones } from "./music";
 export function draw(
   canvas: HTMLCanvasElement,
   t: number,
@@ -94,7 +94,19 @@ export function draw(
     active = p.g > 0;
   const col = active && Math.abs(diff) <= 5 ? "#bfedca" : gold;
   const X = (m: number) => 24 + ((w - 48) * (m - s.low)) / (s.high - s.low);
-  label(note(n), w / 2, 91, 77, active ? white : muted, "Georgia");
+  const zones = inZones(s);
+  const font = '"Noto Sans Georgian",sans-serif';
+  if (zones) {
+    label(
+      solfege(n).replace("♭", " ბემოლი"),
+      w / 2,
+      80,
+      Math.min(50, w / 6.5),
+      active ? white : muted,
+      font,
+    );
+    label(flatNote(n), w / 2, 103, 16, gold);
+  } else label(note(n), w / 2, 91, 77, active ? white : muted, "Georgia");
   label(
     hz(n, s.tuning).toFixed(2) +
       " Hz    " +
@@ -121,32 +133,60 @@ export function draw(
     ctx.strokeStyle = "#eaca8e94";
     ctx.stroke();
   }
-  if (s.mode === 3) {
-    const half = (X(s.low + 1) - X(s.low)) / 2;
-    ctx.fillStyle = "#eac48622";
-    ctx.fillRect(X(n) - half, h - 68, half * 2, 66);
-    // The thin line follows the continuous pitch underneath the held note.
-    line(X(p.m), h - 87, X(p.m), h - 67, white);
+  if (zones) {
+    const width = (w - 48) / (s.high - s.low + 1);
+    for (let i = s.low; i <= s.high; i++) {
+      const left = 24 + width * (i - s.low),
+        center = left + width / 2;
+      const selected = i === n;
+      ctx.fillStyle = selected
+        ? gold
+        : solfege(i).includes("♭")
+          ? "#090909"
+          : "#393632";
+      ctx.fillRect(left + 1, h - 68, width - 2, 63);
+      const ink = selected ? "#151313" : white;
+      if (width > 40)
+        label(solfege(i), center, h - 40, Math.min(17, width / 3.6), ink, font);
+      if (width > 19 || selected)
+        label(
+          flatNote(i),
+          center,
+          h - (width > 40 ? 16 : 32),
+          Math.min(13, width * 0.45),
+          ink,
+        );
+    }
+    const cursor = 24 + width * (p.m - s.low + 0.5);
+    line(cursor, h - 90, cursor, h - 69, white);
+  } else {
+    if (s.mode === 3) {
+      const half = (X(s.low + 1) - X(s.low)) / 2;
+      ctx.fillStyle = "#eac48622";
+      ctx.fillRect(X(n) - half, h - 68, half * 2, 66);
+      // The thin line follows the continuous pitch underneath the held note.
+      line(X(p.m), h - 87, X(p.m), h - 67, white);
+    }
+    for (let i = s.low; i <= s.high; i++) {
+      const x = X(i),
+        oct = i % 12 === 0;
+      line(x, h - 61, x, h - (oct ? 30 : 47), oct ? gold : muted);
+      if (
+        oct ||
+        (s.mode === 3 && (w - 48) / (s.high - s.low) > 33) ||
+        (w / (s.high - s.low) > 25 && !note(i).includes("♯"))
+      )
+        label(note(i), x, h - 12, 11, oct ? gold : muted);
+    }
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 12;
+    line(X(n), h - 97, X(n), h - 32, col);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(X(n), h - 61, 5, 0, 7);
+    ctx.fill();
+    ctx.shadowBlur = 0;
   }
-  for (let i = s.low; i <= s.high; i++) {
-    const x = X(i),
-      oct = i % 12 === 0;
-    line(x, h - 61, x, h - (oct ? 30 : 47), oct ? gold : muted);
-    if (
-      oct ||
-      (s.mode === 3 && (w - 48) / (s.high - s.low) > 33) ||
-      (w / (s.high - s.low) > 25 && !note(i).includes("♯"))
-    )
-      label(note(i), x, h - 12, 11, oct ? gold : muted);
-  }
-  ctx.shadowColor = col;
-  ctx.shadowBlur = 12;
-  line(X(n), h - 97, X(n), h - 32, col);
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.arc(X(n), h - 61, 5, 0, 7);
-  ctx.fill();
-  ctx.shadowBlur = 0;
   for (let i = 0; i < 25; i++)
     line(
       9,

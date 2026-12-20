@@ -305,6 +305,14 @@ function App() {
             {tr("Start Instrument|ინსტრუმენტის ჩართვა")}　→
           </button>
           <div className="row">
+            <button
+              onClick={() => {
+                easyNotes(true);
+                boot("camera");
+              }}
+            >
+              ♫ დო · რე · მი — {tr("Hand notes|ხელით დაკვრა")}
+            </button>
             <button onClick={() => boot("pad")}>
               {tr("Try without camera|სცადე კამერის გარეშე")}
             </button>
@@ -362,8 +370,8 @@ function App() {
       p.g = 0;
     }
   }
-  function easyNotes() {
-    if (s.beforeEasy) {
+  function easyNotes(start = false) {
+    if (s.beforeEasy && !start) {
       change({ ...s.beforeEasy, beforeEasy: null });
       return;
     }
@@ -390,7 +398,7 @@ function App() {
     const beforeEasy = Object.fromEntries(
       Object.keys(easy).map((k) => [k, s[k] ?? false]),
     );
-    change({ ...easy, beforeEasy });
+    change({ ...easy, beforeEasy: s.beforeEasy || beforeEasy });
   }
   const range = s.high - s.low;
   return (
@@ -452,7 +460,7 @@ function App() {
         <button
           disabled={cam.step >= 0}
           className={s.beforeEasy ? "on" : "easy"}
-          onClick={easyNotes}
+          onClick={() => easyNotes()}
         >
           {tr(
             s.beforeEasy

@@ -1,3 +1,9 @@
+const syllables = "დო რე♭ რე მი♭ მი ფა სოლ♭ სოლ ლა♭ ლა სი♭ სი".split(" ");
+const flats = "C D♭ D E♭ E F G♭ G A♭ A B♭ B".split(" ");
+export const solfege = (m: number) => syllables[Math.round(m) % 12];
+export const flatNote = (m: number) =>
+  flats[Math.round(m) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+export const inZones = (s: Settings) => !!s.beforeEasy && s.mode === 3;
 export const names = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ");
 export const note = (n: number) =>
   names[Math.round(n) % 12] + (Math.floor(Math.round(n) / 12) - 1);
@@ -120,9 +126,14 @@ export class Player {
         : ((this.y ** 1.7 * s.expression) / 100) *
           (s.pinch === 1 && v.pinch ? 0.38 : 1);
     const x = pitchPosition(this.x, s.sensitivity);
+    const position = x ** [1, 1.7, s.curvePower / 100][s.curve];
+    // Give both outer notes the same travel as each interior note.
+    const span = s.high - s.low;
     const dest =
       s.low +
-      (s.high - s.low) * x ** [1, 1.7, s.curvePower / 100][s.curve] +
+      (inZones(s)
+        ? Math.max(0, Math.min(span, position * (span + 1) - 0.5))
+        : span * position) +
       s.fine / 100;
     const delta = dest - this.m;
     if (fresh) {

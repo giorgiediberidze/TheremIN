@@ -116,3 +116,17 @@ for (const sensitivity of [25, 88, 100, 150, 200]) {
 console.log(
   "Pitch endpoints, monotonic travel and piano boundary jitter passed",
 );
+import { flatNote, solfege } from "../src/music.ts";
+assert.equal(flatNote(63), "E♭4");
+assert.equal(solfege(63), "მი♭");
+const zoneSettings = { ...easy, sensitivity: 100, beforeEasy: {} };
+for (const direction of [1, -1]) {
+  for (let i = 0; i < 13; i++) {
+    const k = direction === 1 ? i : 12 - i;
+    const palm = { x: 0.45 + (0.45 * (k + 0.5)) / 13, y: 0.8 };
+    for (let frame = 0; frame < 5; frame++)
+      piano.update(palm, h, zoneSettings, (time += 33));
+    assert.equal(piano.pitch, 60 + k);
+  }
+}
+console.log("13 calibrated palm zones passed in both directions");
